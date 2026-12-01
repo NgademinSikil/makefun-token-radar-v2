@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Token Radar v2 — every pre-token protocol, ranked</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="eyebrow">MAKE.FUN · TOKEN-RADAR-01 · RADAR-2</div>
+    <h1>Token Radar <span>v2</span></h1>
+    <p class="lede">Every pre-token protocol in the sealed snapshot, ranked by what its launch
+    would be worth — with the model stated, the peers that set it, and a costed
+    farm plan for every row.</p>
+    <p class="meta" id="snap-meta"></p>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="strip" id="integrity" aria-label="Integrity checks"></section>
+
+  <section aria-label="Top five">
+    <h2>Top 5 by implied value</h2>
+    <div class="spot" id="spotlight"></div>
+  </section>
+
+  <section class="panel" aria-label="The model">
+    <h2>The model — radar-2</h2>
+    <p class="formula">implied = TVL &times; <b>0.20</b> &times; growth &times; maturity &times; confidence</p>
+    <div class="model-grid">
+      <div>
+        <h3>Where 0.20 comes from</h3>
+        <p>It is fitted, not asserted. Among the snapshot&rsquo;s live-token protocols
+        that carry a market cap and are not a wrapped, staked, bridged or exchange
+        product, the median market-cap-to-TVL is <b>0.193</b> (n&nbsp;=&nbsp;104;
+        middle half 0.034&ndash;1.027). Fitted on every other peer by slug the median
+        is 0.198; the held-out half gives 0.182. The term is stable, so the model
+        uses 0.20.</p>
+        <p>Growth is the 7-day TVL change, clamped to &minus;60%…+120% at half weight —
+        the snapshot&rsquo;s raw range runs to +4,448%, so the clamp does real work.
+        Maturity runs 0.6&ndash;1.0 by age since first listing, capped at 1,095 days
+        (unknown age counts as 365). Confidence is 1.00 with full data, 0.95 with
+        one figure missing, 0.90 with both.</p>
+      </div>
+      <div>
+        <h3>Try it — model sandbox</h3>
+        <p class="hint">Move a slider and the board re-ranks live, with the same function
+        that wrote board.json. Nothing is hardcoded.</p>
+        <label>Base multiple <output id="sb-base-out">0.20</output>
+          <input type="range" id="sb-base" min="0.05" max="0.5" step="0.01" value="0.20"></label>
+        <label>Growth weight <output id="sb-growth-out">0.50</output>
+          <input type="range" id="sb-growth" min="0" max="1" step="0.05" value="0.5"></label>
+        <label>Maturity floor <output id="sb-mat-out">0.60</output>
+          <input type="range" id="sb-mat" min="0.3" max="0.9" step="0.05" value="0.6"></label>
+        <button id="sb-reset" type="button">Reset to radar-2</button>
+        <p class="selfcheck" id="selfcheck"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" aria-label="Top ten chart">
+    <h2>Top 10 by implied value</h2>
+    <p class="hint">Bar length = implied launch value (radar-2 model), of the current
+    filter &mdash; change a filter and the chart follows the board. The gap between
+    #1 and #10 is the story of this board: a handful of large, mature pre-token
+    protocols, then a long tail.</p>
+    <div id="topChart" class="topchart"></div>
+  </section>
+
+  <section aria-label="The board">
+    <h2>The board <span class="count" id="board-count"></span></h2>
+    <div class="toolbar">
+      <input id="q" type="search" placeholder="Search name or slug…" aria-label="Search">
+      <select id="f-cat" aria-label="Category"><option value="">All categories</option></select>
+      <select id="f-chain" aria-label="Chain"><option value="">All chains</option></select>
+      <select id="f-tvl" aria-label="Minimum TVL">
+        <option value="0">Any TVL</option>
+        <option value="50000000">&ge; $50M TVL</option>
+        <option value="100000000">&ge; $100M TVL</option>
+        <option value="500000000">&ge; $500M TVL</option>
+        <option value="1000000000">&ge; $1B TVL</option>
+      </select>
+      <select id="f-src" aria-label="Source">
+        <option value="">Watchlist + early</option>
+        <option value="watchlist">Watchlist only</option>
+        <option value="early">Early only</option>
+      </select>
+      <select id="f-verdict" aria-label="Farm verdict">
+        <option value="">Any farm verdict</option>
+        <option value="Strong">Strong farms</option>
+        <option value="Solid">Solid farms</option>
+        <option value="Thin">Thin farms</option>
+      </select>
+      <button id="csv" type="button">Export CSV</button>
+    </div>
+    <div class="tablewrap">
+      <table id="board">
+        <thead><tr>
+          <th data-k="rank">#</th><th data-k="name">Protocol</th><th data-k="category">Category</th>
+          <th data-k="chains">Chains</th><th data-k="tvl_usd">TVL</th><th data-k="change_7d">7d</th>
+          <th data-k="age_days">Age</th><th data-k="implied_value_usd">Implied value</th>
+          <th data-k="peer">Peer range</th><th data-k="farm">Farm</th><th data-k="source">Set</th>
+        </tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <p class="shown" id="shown"></p>
+  </section>
+
+  <section class="panel" id="detail" aria-label="Protocol detail" hidden>
+    <h2 id="d-title"></h2>
+    <p class="d-sub" id="d-sub"></p>
+    <div class="detail-grid">
+      <div>
+        <h3>Why this rank</h3>
+        <div class="bars" id="d-bars"></div>
+        <table class="kv" id="d-inputs"></table>
+      </div>
+      <div>
+        <h3>Farm plan</h3>
+        <ol class="steps" id="d-steps"></ol>
+        <p class="econ" id="d-econ"></p>
+      </div>
+    </div>
+  </section>
+
+  <section aria-label="Live tokens">
+    <h2>Already trading — set aside</h2>
+    <p class="hint">These protocols record a token, so the board shows the market&rsquo;s own
+    value, never a model&rsquo;s. Top 24 by market cap; they are also the peer record
+    the base multiple is fitted from.</p>
+    <div class="tablewrap">
+      <table id="live">
+        <thead><tr><th>Protocol</th><th>Category</th><th>TVL</th><th>Market cap</th><th>mcap / TVL</th><th>7d</th></tr></thead>
+        <tbody id="live-rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel" aria-label="Accounting">
+    <h2>Accounting — all 758 protocols, none unaccounted for</h2>
+    <div class="acct" id="accounting"></div>
+    <p class="hint">The snapshot carries no <code>parentProtocol</code> field, so the board
+    cannot check parentage from the file alone. It says so here instead of
+    claiming a check it cannot run: every row passes the full visible rule
+    (no token recorded, not a wrapped, staked or bridged product, not a
+    versioned pool, not an exchange), and the 40 watchlist rows are the
+    house&rsquo;s own list.</p>
+  </section>
+
+  <section class="panel" aria-label="Honest limits">
+    <h2>Honest limits</h2>
+    <ul class="limits">
+      <li>The snapshot is frozen at 2026-11-14. A protocol may have launched a token
+      since. &ldquo;Records no token&rdquo; means the snapshot records none — never that
+      the protocol has none.</li>
+      <li>Implied value is a model from TVL, growth and age alone. It is not a price,
+      a prediction, or a promise of an airdrop. A high rank is not a recommendation
+      to deposit.</li>
+      <li>Farm plans are generic derivations from a protocol&rsquo;s own record, not
+      advice. Verify on the protocol&rsquo;s own page before depositing, and never pay
+      anyone to claim.</li>
+      <li>Peer multiples come from 104 live-token peers; the biggest peers trade at
+      far lower multiples than the smallest, so the range is wide on purpose.</li>
+    </ul>
+  </section>
+</main>
+
+<footer class="wrap">
+  <p>Token Radar v2 · model radar-2 · snapshot DefiLlama, 2026-11-14 · built for
+  make.fun bounty token-radar-01 · not financial advice.</p>
+</footer>
+
+<script src="../data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
